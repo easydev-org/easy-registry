@@ -7,6 +7,8 @@
 //
 //	artifact server --protocols=oci,pypi --listen :8080 --data ./data
 //	artifact server --protocols=oci --oci.upstream https://registry-1.docker.io
+//go:generate go run ./genplugins ../
+
 package main
 
 import (

@@ -1,0 +1,131 @@
+# Which protocol plugins the server compiles in.
+#
+# This file is the SOURCE OF TRUTH for the build. `go generate ./...` rewrites
+# cmd/adapters/adapters.go from this list; then `go build ./cmd` produces a
+# registry with exactly these protocols. Adding/removing a protocol = edit here.
+#
+# Module paths:
+#   - in-tree (this workspace):     github.com/easydev-org/easy-registry/<proto>
+#   - from its own repo (tagged):   github.com/easydev-org/easy-registry-<proto>
+# Both are valid go modules; the In-tree ones resolve via go.work / replace, the
+# standalone ones via `go get`. Swap a line to move a protocol to its own repo.
+#
+# Every plugin registers itself in init() and exposes
+#   func NewHandler(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, error)
+# (the go-library form). Importing it blank is enough.
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/apk"
+name   = "apk"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/arch"
+name   = "arch"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/cargo"
+name   = "cargo"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/composer"
+name   = "composer"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/conan"
+name   = "conan"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/conda"
+name   = "conda"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/debian"
+name   = "debian"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/generic"
+name   = "generic"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/gitlfs"
+name   = "gitlfs"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/go"
+name   = "go"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/helm"
+name   = "helm"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/hex"
+name   = "hex"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/httpcache"
+name   = "httpcache"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/huggingface"
+name   = "huggingface"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/ivy"
+name   = "ivy"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/maven"
+name   = "maven"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/netcache"
+name   = "netcache"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/nix"
+name   = "nix"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/npm"
+name   = "npm"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/nuget"
+name   = "nuget"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/oci"
+name   = "oci"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/protobuf"
+name   = "protobuf"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/pub"
+name   = "pub"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/pypi"
+name   = "pypi"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/rpm"
+name   = "rpm"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/rubygems"
+name   = "rubygems"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/s3blob"
+name   = "s3blob"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/swiftpm"
+name   = "swiftpm"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/system"
+name   = "system"

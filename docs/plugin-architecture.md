@@ -8,16 +8,45 @@ protocol in isolation.
 
 ## The seam: `easyblobkit.Protocol`
 
-A protocol is a small interface (in `core/protocol.go`):
+A protocol is a small interface (in `core/protocol.go`).
+
+A plugin is a **Go library**: it exports a constructor and registers itself.
 
 ```go
-type Protocol interface {
-    Name() string                                          // "npm", "oci", ...
-    New(reg *Registry, cfg map[string]any) (http.Handler, error)
-}
+// every plugin exports exactly this (the go-library form):
+func NewHandler(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, error)
+
+// and in init():
+func init() { easyblobkit.Register("npm", NewHandler) }
 ```
 
-A protocol module registers itself once, in `init()`:
+## Declaring which plugins to build — `plugins.toml`
+
+The **set of protocols in the binary is data, not code**. `plugins.toml` at the
+repo root lists the plugin modules to compile in:
+
+```toml
+[[plugin]]
+module = "github.com/easydev-org/easy-registry/npm"
+name   = "npm"
+```
+
+A Go program cannot import a package from a runtime string, so the build flow is:
+
+```
+plugins.toml  ──(go generate ./...)──▶  cmd/adapters/adapters.go  ──(go build ./cmd)──▶  server
+```
+
+`cmd/genplugins` reads `plugins.toml` and writes `cmd/adapters/adapters.go` (the
+blank-import list). Then `go build ./cmd` pulls exactly those modules (via go.work
+for in-tree ones, or `go get` for their own tagged repos) and links a registry
+with exactly those protocols.
+
+To add/remove a protocol: **edit `plugins.toml`, run `go generate ./...`, build.**
+No hand-edited import list.
+
+## A protocol is a plugin module
+
 
 ```go
 func init() {
@@ -34,11 +63,11 @@ the plugins independent: `go.mod` of `npm/` requires `core` and nothing else.
 The repo is a **Go workspace** (`go.work`) with one module per protocol:
 
 ```
-core/        the plugin API + Registry + BlobStore/IndexStore (the substrate)
-targets/     upstream identity/routing table (core depends on it)
+core/        the plugin API + Registry + BlobStore/IndexStore (the substrate; targets merged into core/targets)
 npm/ pypi/ maven/ oci/ cargo/ go/ nuget/ apk/ rpm/ debian/ helm/ …  one module each
 cmd/         the assembly: blank-imports the protocols to include, runs the server
-cmd/adapters explicit list of which protocol modules are compiled in
+cmd/adapters GENERATED from plugins.toml (which protocol modules are compiled in)
+cmd/genplugins the generator (plugins.toml -> cmd/adapters/adapters.go)
 s3blob/      an optional BlobStore backend (register via blank import)
 ```
 
