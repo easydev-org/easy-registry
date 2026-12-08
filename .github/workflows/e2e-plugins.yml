@@ -1,0 +1,177 @@
+name: e2e-plugins
+
+# Real-client e2e against EACH PLUGIN'S OWN single-protocol registry.
+#
+# Every protocol plugin lives in its own repo (easydev-org/easy-registry-<proto>)
+# and ships cmd/registry, a registry that contains ONLY that protocol. This
+# workflow, for each protocol:
+#   1. clones the plugin repo and builds its cmd/registry (the single-protocol
+#      binary — NOT the all-protocol assembly),
+#   2. installs just that protocol's toolchain from easydev-org/easysetup,
+#   3. starts the single-protocol registry,
+#   4. drives the REAL client (npm, pip, cargo, mvn, helm, ...) via e2e/ci-run.sh.
+#
+# It runs as a plain GitHub workflow (not the Python ci.py plan) because the
+# toolchains come from easysetup, a GitHub ACTION — it installs into the job's
+# $GITHUB_PATH, which a gharunner bare child does not have. The Python gate
+# (ci.py) covers build/vet/test/gen; this covers real-client behaviour.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "comma-separated protocols (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: "0"
+  EASYBLOBS_PORT: "8080"
+  E2E_FIXTURE_REPO: easydev-org/easyblobs-test
+
+jobs:
+  # Resolve the protocol matrix from e2e/ci-matrix.tsv (single source of truth).
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.gen.outputs.app }}
+      hosted: ${{ steps.gen.outputs.hosted }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gen
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -eu
+          echo "app=$(python3 e2e/genmatrix.py --app)" >> "$GITHUB_OUTPUT"
+          echo "hosted=$(python3 e2e/genmatrix.py --hosted)" >> "$GITHUB_OUTPUT"
+
+  # Map a matrix protocol to the plugin repo that provides it. Most rows are
+  # "<proto>", but the maven mirror rows (google/gradle/clojars/spring/jitpack)
+  # are served by the maven plugin; jsrnpm by npm; gitlfs by gitlfs.
+  pull:
+    needs: [matrix]
+    runs-on: ubuntu-latest
+    env:
+      E2E_DIRECTION: pull
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.app) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: easydev-org/easysetup@main
+        if: matrix.tools != ''
+        with:
+          tools: ${{ matrix.tools }}
+      - name: build the plugin's single-protocol registry
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: |
+          set -eu
+          # The plugin repo that owns this protocol (mirror rows reuse a base).
+          case "$PROTO" in
+            google|gradle|clojars|spring|jitpack) plug=maven ;;
+            jsrnpm) plug=npm ;;
+            gitlfs) plug=gitlfs ;;
+            *) plug="$PROTO" ;;
+          esac
+          git clone --depth 1 --quiet "https://github.com/easydev-org/easy-registry-$plug.git" /tmp/plugin
+          ( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )
+          echo "built /tmp/registry for plugin easy-registry-$plug"
+      - name: start the single-protocol registry (PROTO)
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: |
+          set -eu
+          case "$PROTO" in
+            google|gradle|clojars|spring|jitpack) plug=maven ;;
+            jsrnpm) plug=npm ;;
+            gitlfs) plug=gitlfs ;;
+            *) plug="$PROTO" ;;
+          esac
+          mkdir -p /tmp/data
+          EASY_REGISTRY_DEBUG=1 /tmp/registry \
+            -listen "0.0.0.0:${EASYBLOBS_PORT}" -data /tmp/data \
+            -self-base "http://127.0.0.1:${EASYBLOBS_PORT}" \
+            >/tmp/registry.log 2>&1 &
+          i=0
+          until curl -fsS --noproxy '*' "http://127.0.0.1:${EASYBLOBS_PORT}/healthz" >/dev/null 2>&1; do
+            i=$((i+1)); [ "$i" -gt 120 ] && { cat /tmp/registry.log; exit 1; }; sleep 0.5
+          done
+          {
+            echo "EASYBLOBS_ORIGIN=http://127.0.0.1:${EASYBLOBS_PORT}"
+            echo "EASYBLOBS_DATA=/tmp/data"
+          } >> "$GITHUB_ENV"
+      - name: run the real client (pull-through)
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: sh -x e2e/ci-run.sh "$PROTO"
+      - name: server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: "plugin-log-${{ matrix.protocol }}", path: /tmp/registry.log, if-no-files-found: ignore }
+
+  hosted:
+    needs: [matrix]
+    runs-on: ubuntu-latest
+    env:
+      E2E_DIRECTION: hosted
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.hosted) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: easydev-org/easysetup@main
+        if: matrix.tools != ''
+        with:
+          tools: ${{ matrix.tools }}
+      - name: build the plugin's single-protocol registry
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: |
+          set -eu
+          case "$PROTO" in
+            google|gradle|clojars|spring|jitpack) plug=maven ;;
+            jsrnpm) plug=npm ;;
+            gitlfs) plug=gitlfs ;;
+            *) plug="$PROTO" ;;
+          esac
+          git clone --depth 1 --quiet "https://github.com/easydev-org/easy-registry-$plug.git" /tmp/plugin
+          ( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )
+      - name: start the single-protocol registry (PROTO)
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: |
+          set -eu
+          mkdir -p /tmp/data
+          EASY_REGISTRY_DEBUG=1 /tmp/registry \
+            -listen "0.0.0.0:${EASYBLOBS_PORT}" -data /tmp/data \
+            -self-base "http://127.0.0.1:${EASYBLOBS_PORT}" \
+            >/tmp/registry.log 2>&1 &
+          i=0
+          until curl -fsS --noproxy '*' "http://127.0.0.1:${EASYBLOBS_PORT}/healthz" >/dev/null 2>&1; do
+            i=$((i+1)); [ "$i" -gt 120 ] && { cat /tmp/registry.log; exit 1; }; sleep 0.5
+          done
+          {
+            echo "EASYBLOBS_ORIGIN=http://127.0.0.1:${EASYBLOBS_PORT}"
+            echo "EASYBLOBS_DATA=/tmp/data"
+          } >> "$GITHUB_ENV"
+      - name: clone the fixture repository
+        run: |
+          set -eu
+          git clone --depth 1 --quiet "https://github.com/${E2E_FIXTURE_REPO}.git" /tmp/fixtures
+          echo "E2E_FIXTURES=/tmp/fixtures" >> "$GITHUB_ENV"
+      - name: publish the fixture and read it back
+        env:
+          PROTO: ${{ matrix.protocol }}
+        run: sh -x e2e/ci-run.sh "$PROTO"
+      - name: server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: "plugin-log-hosted-${{ matrix.protocol }}", path: /tmp/registry.log, if-no-files-found: ignore }
