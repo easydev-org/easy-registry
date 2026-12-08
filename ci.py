@@ -44,18 +44,15 @@ _EXCLUDE = ["**/.git/**", "**/node_modules/**", "**/__pycache__/**", "**/*.db",
             "**/*.tar", "**/.gha/**"]
 
 # protocol -> plugin repo that provides it.
-#   mirror rows reuse a base plugin; `swift` is served by the `swiftpm` plugin
-#   (which registers the protocol under the name "swift"). Every plain-HTTP
-#   package tree is now its OWN thin plugin repo (was one `httpcache` package
-#   registering ten protocols — split so each is versioned/tested on its own).
+#   mirror rows reuse a base plugin. Every other protocol (including the ten
+#   plain-HTTP trees and `swift`) has its own single-protocol plugin repo, so no
+#   mapping is needed here.
 PLUGIN = {
     # maven-layout mirrors
     "google": "maven", "gradle": "maven", "clojars": "maven", "spring": "maven",
     "jitpack": "maven",
     # npm-compat
     "jsrnpm": "npm",
-    # Swift Package Registry
-    "swift": "swiftpm",
 }
 
 # Protocol -> extra shell to install its CLIENT (apt / official). Everything not

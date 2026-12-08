@@ -1,4 +1,4 @@
-module github.com/easydev-org/easy-registry/swiftpm
+module github.com/easydev-org/easy-registry/swift
 
 go 1.26.5
 

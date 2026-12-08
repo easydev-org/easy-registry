@@ -29,7 +29,7 @@ use (
 	./pypi
 	./rpm
 	./rubygems
-	./swiftpm
+	./swift
 	./system
 	./s3blob
 )

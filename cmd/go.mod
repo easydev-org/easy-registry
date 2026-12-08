@@ -39,7 +39,7 @@ require (
 	github.com/easydev-org/easy-registry-rubygems v0.1.0
 	github.com/easydev-org/easy-registry-s3blob v0.1.0
 	github.com/easydev-org/easy-registry-stackage v0.1.0
-	github.com/easydev-org/easy-registry-swiftpm v0.1.0
+	github.com/easydev-org/easy-registry-swift v0.1.0
 	github.com/easydev-org/easy-registry-system v0.1.0
 	github.com/easydev-org/easy-registry/core v0.14.0
 )

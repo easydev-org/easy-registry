@@ -11,6 +11,7 @@ import (
 	"time"
 
 	_ "github.com/easydev-org/easy-registry/cmd/adapters" // registers the declared plugins
+	_ "github.com/easydev-org/easy-registry-s3blob"      // blob BACKEND (s3), not a protocol
 	"github.com/easydev-org/easy-registry/core/server"
 )
 

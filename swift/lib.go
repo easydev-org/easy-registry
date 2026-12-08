@@ -39,7 +39,7 @@ func NewHandler(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, er
 
 func init() { easyblobkit.Register("swift", NewHandler) }
 
-func (s *State) base() string { return easyblobkit.SelfURL(s.SelfBase, "swiftpm") }
+func (s *State) base() string { return easyblobkit.SelfURL(s.SelfBase, "swift") }
 
 func (s *State) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/artifacts/swift")
@@ -64,7 +64,7 @@ func (s *State) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Version", "1")
 		w.WriteHeader(http.StatusOK)
 	case method == http.MethodPut:
-		if !easyblobkit.AuthorizeWriteScoped(w, r, s.Auth, s.Registry, "swiftpm") {
+		if !easyblobkit.AuthorizeWriteScoped(w, r, s.Auth, s.Registry, "swift") {
 			return
 		}
 		s.putPath(w, r, path)
@@ -72,7 +72,7 @@ func (s *State) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// DELETE /{scope}/{name}/{version} — remove a release. The registry
 		// spec does not standardize deletion; the client-facing flow only
 		// needs the release to stop resolving afterwards.
-		if !easyblobkit.AuthorizeWriteScoped(w, r, s.Auth, s.Registry, "swiftpm") {
+		if !easyblobkit.AuthorizeWriteScoped(w, r, s.Auth, s.Registry, "swift") {
 			return
 		}
 		parts := strings.Split(path, "/")

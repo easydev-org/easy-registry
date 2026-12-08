@@ -103,8 +103,8 @@ github.com/easydev-org/easy-registry-s3blob v0.1.0 h1:8KgcDMzbjE8jnioYEZuvaF0cAt
 github.com/easydev-org/easy-registry-s3blob v0.1.0/go.mod h1:RBkeo+v47yKsL3YD+QjolDA5mh1XNe3G34tgcEWZyss=
 github.com/easydev-org/easy-registry-stackage v0.1.0 h1:WTncBCYAWS0AajzvGp7Qs206WReKtwewO5DAf+EgO8U=
 github.com/easydev-org/easy-registry-stackage v0.1.0/go.mod h1:YfG+JgKzK9e2yejdzLX6fSBcABKxtnsxE37dLXT7XT4=
-github.com/easydev-org/easy-registry-swiftpm v0.1.0 h1:V5PF24zToo/KGgI+OCmo7wb6l5zLTUkQeNKoCrLGYQA=
-github.com/easydev-org/easy-registry-swiftpm v0.1.0/go.mod h1:bV7cVD3JLjmA0kEYoLnwfCZ7gtIkVn4m0z8551gm7f0=
+github.com/easydev-org/easy-registry-swift v0.1.0 h1:1wqr3+nJiHxlTIeqgP4vv4VBfOssP0eTrkEfuix5xT4=
+github.com/easydev-org/easy-registry-swift v0.1.0/go.mod h1:AAEQVQiRjdWOANHQmCV6iy/aMCCuYY94x8vrRXYbJmU=
 github.com/easydev-org/easy-registry-system v0.1.0 h1:8iU1qeyupk708Fpst78F/y6cZpRT9btb6/9aKKc5h0Y=
 github.com/easydev-org/easy-registry-system v0.1.0/go.mod h1:Acg2ogmrDDu6BFhz988+tp7sPUsIjuLCRlPGab6h4jI=
 github.com/glebarez/go-sqlite v1.21.2 h1:3a6LFC4sKahUunAmynQKLZceZCOzUthkRkEAl9gAXWo=

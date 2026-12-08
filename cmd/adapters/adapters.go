@@ -40,8 +40,7 @@ import (
 	_ "github.com/easydev-org/easy-registry-pypi"
 	_ "github.com/easydev-org/easy-registry-rpm"
 	_ "github.com/easydev-org/easy-registry-rubygems"
-	_ "github.com/easydev-org/easy-registry-s3blob"
 	_ "github.com/easydev-org/easy-registry-stackage"
-	_ "github.com/easydev-org/easy-registry-swiftpm"
+	_ "github.com/easydev-org/easy-registry-swift"
 	_ "github.com/easydev-org/easy-registry-system"
 )

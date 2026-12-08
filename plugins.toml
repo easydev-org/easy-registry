@@ -155,12 +155,8 @@ module = "github.com/easydev-org/easy-registry-rubygems"
 name   = "rubygems"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry-s3blob"
-name   = "s3blob"
-
-[[plugin]]
-module = "github.com/easydev-org/easy-registry-swiftpm"
-name   = "swiftpm"
+module = "github.com/easydev-org/easy-registry-swift"
+name   = "swift"
 
 [[plugin]]
 module = "github.com/easydev-org/easy-registry-system"
