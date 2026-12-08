@@ -132,10 +132,14 @@ def _matrix() -> list[tuple[str, str, str]]:
     return sorted(out)
 
 
-def _e2e_task(proto: str, runner: str, direction: str, ws: Workspace) -> Task:
+def _e2e_task(proto: str, runner: str, direction: str, ws: Workspace,
+              *, force_direction: str = "") -> Task:
     plug = PLUGIN.get(proto, proto)
     install = INSTALL.get(proto, "")
-    name = "e2e-" + proto
+    direction = force_direction or direction
+    # When a protocol is emitted for BOTH directions (pull + hosted), the task
+    # names must differ or the plan would have duplicate names.
+    name = "e2e-" + proto + (("-" + force_direction) if force_direction else "")
 
     if runner.startswith("container:"):
         # DISTRO protocol: build the registry statically on the host, then run the
@@ -222,8 +226,32 @@ def tasks() -> list[Task]:
     test = sh("test", "go test ./core/...")
     core = sh("core", "go test -race ./core/...", env={"CGO_ENABLED": "1"}, timeout=2400)
     out = [gen, build, vet, test, core]
+    # Mirror the original three e2e job families so a protocol is tested in
+    # EVERY direction it can be, not just one:
+    #
+    #   * EVERY protocol gets a PULL task (a real client fetches from upstream
+    #     through the mount). swift/ivy/gitlfs have no upstream registry but
+    #     their suites still drive the read surface (metadata / LFS batch / Ivy
+    #     pattern) and are in the readonly set, so a pull task is valid for them.
+    #   * protocols marked `hosted` ALSO get a HOSTED task (a real client
+    #     publishes its own artefact and reads it back).
+    #   * distro protocols (container runners) run the direction their row says.
+    #
+    # Before this, ci.py emitted exactly ONE direction per protocol (the matrix
+    # row's), so 32 protocols only ever published and never proved the
+    # pull-through that a mirror's whole point is. The old YAML had a separate
+    # `clients` (pull) job for every app protocol AND a `hosted` job.
     for proto, runner, direction in _matrix():
-        out.append(_e2e_task(proto, runner, direction, ws))
+        if runner.startswith("container:"):
+            # distro: its row already names the direction (hosted here)
+            out.append(_e2e_task(proto, runner, direction, ws))
+            continue
+        # pull for everyone
+        out.append(_e2e_task(proto, runner, "pull", ws))
+        # hosted as well, when the matrix says the protocol can publish
+        if direction == "hosted":
+            out.append(_e2e_task(proto, runner, "hosted", ws,
+                                 force_direction="hosted"))
     return out
 
 
@@ -236,8 +264,12 @@ def build_plan() -> Plan:
     plan.preset("gates", ["gen", "build", "vet", "test", "core"])
     plan.preset("all", ["gen", "build", "vet", "test", "core"] + e2e)
     plan.preset("quick", ["gen", "build"])
+    # A per-protocol preset selects EVERY task for that protocol: its pull task
+    # and, when it can publish, its hosted task too.
     for proto, _, _ in _matrix():
-        plan.preset(proto, ["e2e-" + proto])
+        names = [t.name for t in ts if t.name == "e2e-" + proto
+                 or t.name.startswith("e2e-" + proto + "-")]
+        plan.preset(proto, names)
     return plan
 
 
