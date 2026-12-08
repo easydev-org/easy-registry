@@ -42,6 +42,11 @@ PLUGIN = {
     "google": "maven", "gradle": "maven", "clojars": "maven", "spring": "maven",
     "jitpack": "maven", "jsrnpm": "npm", "gitlfs": "gitlfs",
 }
+# Protocols whose e2e needs it but we have NO easy-registry plugin repo for (they
+# are served by other mechanisms in the easyblobs monolith, or not implemented as a
+# standalone plugin). Skip their e2e rather than clone a repo that does not exist.
+NO_PLUGIN = {"aur", "bazel", "cpan", "cran", "hackage", "stackage", "juliapkg",
+             "opam", "luarocks", "jenkins", "swift"}
 
 # protocol -> extra shell to install its CLIENT toolchain (apt / official).
 # Most clients are already on the GitHub ubuntu runner; only the gaps are here.
@@ -91,27 +96,29 @@ def _matrix() -> list[tuple[str, str]]:
 def _e2e_task(proto: str, direction: str, ws: Workspace) -> Task:
     plug = PLUGIN.get(proto, proto)
     install = INSTALL.get(proto, "")
-    # The suite needs the fixture repo for hosted; ci-run.sh reads E2E_FIXTURES.
-    fixture = ("git clone --depth 1 --quiet https://github.com/easydev-org/easyblobs-test /tmp/fixtures; "
-               "export E2E_FIXTURES=/tmp/fixtures; ") if direction == "hosted" else ""
-    shell = (
-        "set -euo pipefail\n"
+    parts = [
+        "set -euo pipefail",
         # 1) the plugin's own single-protocol registry
-        f"git clone --depth 1 --quiet https://github.com/easydev-org/easy-registry-{plug}.git /tmp/plugin\n"
-        "( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )\n"
-        # 2) install just this protocol's client
-        f"{install}\n" if install else ""
-    ) + (
-        # 3) start the single-protocol registry
-        "mkdir -p /tmp/data\n"
+        f"git clone --depth 1 --quiet https://github.com/easydev-org/easy-registry-{plug}.git /tmp/plugin",
+        "( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )",
+    ]
+    # 2) install just this protocol's client (apt / official), if needed
+    if install.strip() and install.strip() != "true":
+        parts.append(install)
+    # 3) start the single-protocol registry
+    parts += [
+        "mkdir -p /tmp/data",
         "EASY_REGISTRY_DEBUG=1 /tmp/registry -listen 0.0.0.0:8080 -data /tmp/data "
-        "-self-base http://127.0.0.1:8080 >/tmp/registry.log 2>&1 &\n"
-        "for i in $(seq 1 120); do curl -fsS --noproxy '*' http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 0.5; done\n"
-        "export EASYBLOBS_ORIGIN=http://127.0.0.1:8080 EASYBLOBS_DATA=/tmp/data\n"
-        # 4) the real client
-        f"{fixture}"
-        f"E2E_DIRECTION={direction} sh -x e2e/ci-run.sh {proto}\n"
-    )
+        "-self-base http://127.0.0.1:8080 >/tmp/registry.log 2>&1 &",
+        "for i in $(seq 1 120); do curl -fsS --noproxy '*' http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 0.5; done",
+        "export EASYBLOBS_ORIGIN=http://127.0.0.1:8080 EASYBLOBS_DATA=/tmp/data",
+    ]
+    # 4) the real client
+    if direction == "hosted":
+        parts.append("git clone --depth 1 --quiet https://github.com/easydev-org/easyblobs-test /tmp/fixtures")
+        parts.append("export E2E_FIXTURES=/tmp/fixtures")
+    parts.append(f"E2E_DIRECTION={direction} sh -x e2e/ci-run.sh {proto}")
+    shell = "\n".join(parts) + "\n"
     return Task(name="e2e-" + proto, os="ubuntu-latest", upload=ws,
                 jobs=(Job(name="e2e-" + proto, kind="shell", timeout=3600,
                           env={"CGO_ENABLED": "0"}, shell=shell),))
@@ -136,6 +143,8 @@ def tasks() -> list[Task]:
     core = sh("core", "go test -race ./core/...", env={"CGO_ENABLED": "1"}, timeout=2400)
     out = [gen, build, vet, test, core]
     for proto, direction in _matrix():
+        if proto in NO_PLUGIN:
+            continue  # no standalone plugin repo; e2e would clone a nonexistent repo
         out.append(_e2e_task(proto, direction, ws))
     return out
 
@@ -150,6 +159,8 @@ def build_plan() -> Plan:
     plan.preset("all", ["gen", "build", "vet", "test", "core"] + e2e)
     plan.preset("quick", ["gen", "build"])
     for proto, _ in _matrix():
+        if proto in NO_PLUGIN:
+            continue
         plan.preset(proto, ["e2e-" + proto])
     return plan
 
