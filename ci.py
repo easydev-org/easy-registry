@@ -101,6 +101,7 @@ INSTALL = {
             "echo 'deb [signed-by=/usr/share/keyrings/dart.gpg] https://storage.googleapis.com/download.dartlang.org/linux/debian stable main' | sudo tee /etc/apt/sources.list.d/dart.list && "
             "sudo apt-get update -qq && sudo apt-get install -y -qq dart"),
     "conan": "python3 -m pip install --quiet conan",
+    "gitlfs": "sudo apt-get update -qq && sudo apt-get install -y -qq git-lfs && git lfs install",
     # swift from the OFFICIAL swift.org apt repo (not nix/easy-setup).
     "swift": ("sudo apt-get update -qq && sudo apt-get install -y -qq binutils git gnupg2 "
               "libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev "
