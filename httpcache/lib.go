@@ -35,9 +35,11 @@ import (
 	"github.com/easydev-org/easy-registry/core"
 )
 
-// trees lists the formats this package serves. The value is only a hint for
-// documentation: the upstream comes from the registry's table (or the client's
-// Host), never from here.
+// Trees lists the plain-HTTP formats this library can serve, for documentation
+// and for the assembly's generator. A per-protocol plugin repo calls
+// httpcache.Register(tree) for exactly one of these; nothing here registers a
+// protocol on its own. The upstream for each tree comes from the registry's
+// target table (or the client's Host), never from this list.
 //
 // Most are plain package trees; a few carry a JSON API on the same paths:
 //   - bazel   Bazel Central Registry: /modules/<name>/<ver>/*.json + source.json.
@@ -76,7 +78,7 @@ import (
 // client that speaks the protocol. JSR packages are still reachable - through
 // the npm-compatible endpoint at npm.jsr.io, which is the npm protocol and is
 // tested as such.
-var trees = []string{
+var Trees = []string{
 	"hackage", "cran", "cpan", "luarocks", "juliapkg",
 	"opam", "stackage", "bazel", "jenkins", "aur",
 }
@@ -93,7 +95,16 @@ type State struct {
 	Hosted *easyblobkit.HostedHandler
 }
 
-func newHandler(tree string) func(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, error) {
+// NewHandler returns the protocol handler for one plain-HTTP tree. It is the
+// exported constructor a per-protocol plugin repo calls:
+//
+//	easyblobkit.Register("cran", httpcache.NewHandler("cran"))
+//
+// The tree name is the only parameter: this whole package implements ONE
+// behaviour (a path-keyed pull-through cache), so a thin plugin repo per tree
+// just pins the name. No tree is registered by importing this package — the
+// package is a LIBRARY, not a plugin, so a consumer decides which trees exist.
+func NewHandler(tree string) func(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, error) {
 	return func(reg *easyblobkit.Registry, cfg map[string]any) (http.Handler, error) {
 		s := &State{Registry: reg, Tree: tree}
 		if a, ok := cfg["auth"].(easyblobkit.Auth); ok {
@@ -109,13 +120,19 @@ func newHandler(tree string) func(reg *easyblobkit.Registry, cfg map[string]any)
 	}
 }
 
-func init() {
-	for _, tree := range trees {
-		easyblobkit.Register(tree, newHandler(tree))
-		// A hosted repo's namespace is its first path segment, so per-repo
-		// authorization and upstream overrides work like the system formats.
-		easyblobkit.RegisterNamespace(tree, easyblobkit.FirstSegNamespace)
-	}
+// Register registers ONE tree under its protocol name and wires its namespace.
+// A per-protocol plugin calls this from its init():
+//
+//	func init() { httpcache.Register("cran") }
+//
+// It is explicit (one call, one protocol) so `import` never silently adds ten
+// protocols to a build — the mistake that made a "single-protocol" registry
+// either mount the wrong name or carry every tree.
+func Register(tree string) {
+	easyblobkit.Register(tree, NewHandler(tree))
+	// A hosted repo's namespace is its first path segment, so per-repo
+	// authorization and upstream overrides work like the system formats.
+	easyblobkit.RegisterNamespace(tree, easyblobkit.FirstSegNamespace)
 }
 
 // ServeHTTP serves one tree path, cache-first. A hosted (self-published) repo

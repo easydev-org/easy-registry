@@ -26,7 +26,7 @@ func newState(t *testing.T, tree string) http.Handler {
 	}
 	reg := &easyblobkit.Registry{Blobs: blobs, Meta: meta,
 		Upstreams: &easyblobkit.Upstreams{Defaults: map[string]string{}, Overrides: map[string]string{}, Proxy: map[string]string{}}}
-	h, err := newHandler(tree)(reg, map[string]any{})
+	h, err := NewHandler(tree)(reg, map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,31 +5,40 @@ go 1.26.5
 require (
 	github.com/easydev-org/easy-registry-apk v0.1.0
 	github.com/easydev-org/easy-registry-arch v0.1.0
+	github.com/easydev-org/easy-registry-aur v0.1.0
+	github.com/easydev-org/easy-registry-bazel v0.1.0
 	github.com/easydev-org/easy-registry-cargo v0.1.0
 	github.com/easydev-org/easy-registry-composer v0.1.0
 	github.com/easydev-org/easy-registry-conan v0.1.0
 	github.com/easydev-org/easy-registry-conda v0.1.0
+	github.com/easydev-org/easy-registry-cpan v0.1.0
+	github.com/easydev-org/easy-registry-cran v0.1.0
 	github.com/easydev-org/easy-registry-debian v0.1.0
 	github.com/easydev-org/easy-registry-generic v0.1.0
 	github.com/easydev-org/easy-registry-gitlfs v0.1.0
 	github.com/easydev-org/easy-registry-go v0.1.0
+	github.com/easydev-org/easy-registry-hackage v0.1.0
 	github.com/easydev-org/easy-registry-helm v0.1.0
 	github.com/easydev-org/easy-registry-hex v0.1.0
-	github.com/easydev-org/easy-registry-httpcache v0.1.0
 	github.com/easydev-org/easy-registry-huggingface v0.1.0
 	github.com/easydev-org/easy-registry-ivy v0.1.0
+	github.com/easydev-org/easy-registry-jenkins v0.1.0
+	github.com/easydev-org/easy-registry-juliapkg v0.1.0
+	github.com/easydev-org/easy-registry-luarocks v0.1.0
 	github.com/easydev-org/easy-registry-maven v0.1.0
 	github.com/easydev-org/easy-registry-netcache v0.1.0
 	github.com/easydev-org/easy-registry-nix v0.1.0
 	github.com/easydev-org/easy-registry-npm v0.1.0
 	github.com/easydev-org/easy-registry-nuget v0.1.0
 	github.com/easydev-org/easy-registry-oci v0.1.0
+	github.com/easydev-org/easy-registry-opam v0.1.0
 	github.com/easydev-org/easy-registry-protobuf v0.1.0
 	github.com/easydev-org/easy-registry-pub v0.1.0
 	github.com/easydev-org/easy-registry-pypi v0.1.0
 	github.com/easydev-org/easy-registry-rpm v0.1.0
 	github.com/easydev-org/easy-registry-rubygems v0.1.0
 	github.com/easydev-org/easy-registry-s3blob v0.1.0
+	github.com/easydev-org/easy-registry-stackage v0.1.0
 	github.com/easydev-org/easy-registry-swiftpm v0.1.0
 	github.com/easydev-org/easy-registry-system v0.1.0
 	github.com/easydev-org/easy-registry/core v0.14.0
@@ -53,6 +62,7 @@ require (
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
+	github.com/easydev-org/easy-registry-httpcache v0.2.0 // indirect
 	github.com/glebarez/go-sqlite v1.21.2 // indirect
 	github.com/glebarez/sqlite v1.11.0 // indirect
 	github.com/go-sql-driver/mysql v1.8.1 // indirect

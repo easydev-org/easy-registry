@@ -63,8 +63,44 @@ module = "github.com/easydev-org/easy-registry-hex"
 name   = "hex"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry-httpcache"
-name   = "httpcache"
+module = "github.com/easydev-org/easy-registry-hackage"
+name   = "hackage"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-cran"
+name   = "cran"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-cpan"
+name   = "cpan"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-luarocks"
+name   = "luarocks"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-juliapkg"
+name   = "juliapkg"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-opam"
+name   = "opam"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-stackage"
+name   = "stackage"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-bazel"
+name   = "bazel"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-jenkins"
+name   = "jenkins"
+
+[[plugin]]
+module = "github.com/easydev-org/easy-registry-aur"
+name   = "aur"
 
 [[plugin]]
 module = "github.com/easydev-org/easy-registry-huggingface"

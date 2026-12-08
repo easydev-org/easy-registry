@@ -44,20 +44,16 @@ _EXCLUDE = ["**/.git/**", "**/node_modules/**", "**/__pycache__/**", "**/*.db",
             "**/*.tar", "**/.gha/**"]
 
 # protocol -> plugin repo that provides it.
-#   mirror rows reuse a base plugin; the 10 plain-HTTP package trees share the
-#   one `httpcache` plugin; `swift` is served by the `swiftpm` plugin (which
-#   registers the protocol under the name "swift").
+#   mirror rows reuse a base plugin; `swift` is served by the `swiftpm` plugin
+#   (which registers the protocol under the name "swift"). Every plain-HTTP
+#   package tree is now its OWN thin plugin repo (was one `httpcache` package
+#   registering ten protocols — split so each is versioned/tested on its own).
 PLUGIN = {
     # maven-layout mirrors
     "google": "maven", "gradle": "maven", "clojars": "maven", "spring": "maven",
     "jitpack": "maven",
     # npm-compat
     "jsrnpm": "npm",
-    # plain-HTTP package trees (one plugin registers all of these)
-    "hackage": "httpcache", "cran": "httpcache", "cpan": "httpcache",
-    "luarocks": "httpcache", "juliapkg": "httpcache", "opam": "httpcache",
-    "stackage": "httpcache", "bazel": "httpcache", "jenkins": "httpcache",
-    "aur": "httpcache",
     # Swift Package Registry
     "swift": "swiftpm",
 }

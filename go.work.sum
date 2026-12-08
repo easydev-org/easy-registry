@@ -3,5 +3,15 @@ github.com/aws/aws-sdk-go-v2/service/signin v1.14.3/go.mod h1:7YfGlRtvWLx6EfPOM8
 github.com/aws/aws-sdk-go-v2/service/sso v1.39.8/go.mod h1:0zVH+3FrAkRJ7da4EBDyfEGKTsvXK3sgyjw7FnohF3g=
 github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8/go.mod h1:Un05dkqLD6qwNJCHqtXiAWkj+2lKJ4aeXaAy/3fdrEA=
 github.com/aws/aws-sdk-go-v2/service/sts v1.55.0/go.mod h1:3skcGfglqLhKpz95YNfXrpAZAFZz8OYkj/MH5JxDxkI=
+github.com/easydev-org/easy-registry-aur v0.1.0/go.mod h1:JoX3OT06gzv0AHd+uAe+tLsi+clLmNI4FwC5irb09YQ=
+github.com/easydev-org/easy-registry-bazel v0.1.0/go.mod h1:02M7hgc9vDZTdyeDtphtjakEsJ4udDRAoy6QCfxb5kQ=
+github.com/easydev-org/easy-registry-cpan v0.1.0/go.mod h1:LBJ4vIdf8+9MRsENd6rZu3Me/DrUn3RpQCkQtrQ3SP4=
+github.com/easydev-org/easy-registry-cran v0.1.0/go.mod h1:aW23gVQ5ahWdofj+lIlHFkSRZjcajV6L2jt7Q96eRrk=
+github.com/easydev-org/easy-registry-hackage v0.1.0/go.mod h1:zuC+1yQXLwEnqrY08HwTUUlaeYkZ66wZmHOYfu+FSjE=
+github.com/easydev-org/easy-registry-jenkins v0.1.0/go.mod h1:CxAJLjurdsC+wB1VNzIaKux+UB8lSLi4qVwfi7NZbWo=
+github.com/easydev-org/easy-registry-juliapkg v0.1.0/go.mod h1:paKPkFMfT5TP8Vr/H8TWvCAL6Xons+O15nxXKcroY90=
+github.com/easydev-org/easy-registry-luarocks v0.1.0/go.mod h1:cGpCBXfnSFAhnPWFl7V8W+MABnuQclDQLzyUrA4dH7k=
+github.com/easydev-org/easy-registry-opam v0.1.0/go.mod h1:ZpQjtDrhUGRZsHW14jMvfP+RLh3h4oGx0aZgrLTbQro=
+github.com/easydev-org/easy-registry-stackage v0.1.0/go.mod h1:YfG+JgKzK9e2yejdzLX6fSBcABKxtnsxE37dLXT7XT4=
 github.com/kr/pretty v0.3.0/go.mod h1:640gp4NfQd8pI5XOwp5fnNeVWj67G7CFk/SaSQn7NBk=
 gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c/go.mod h1:JHkPIbrfpd72SG/EVd6muEfDQjcINNoR0C8j2r3qZ4Q=
