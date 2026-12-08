@@ -5,7 +5,7 @@
 # registry with exactly these protocols. Adding/removing a protocol = edit here.
 #
 # Module paths:
-#   - in-tree (this workspace):     github.com/easydev-org/easy-registry/<proto>
+#   - in-tree (this workspace):     github.com/easydev-org/easy-registry-<proto>
 #   - from its own repo (tagged):   github.com/easydev-org/easy-registry-<proto>
 # Both are valid go modules; the In-tree ones resolve via go.work / replace, the
 # standalone ones via `go get`. Swap a line to move a protocol to its own repo.
@@ -15,117 +15,117 @@
 # (the go-library form). Importing it blank is enough.
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/apk"
+module = "github.com/easydev-org/easy-registry-apk"
 name   = "apk"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/arch"
+module = "github.com/easydev-org/easy-registry-arch"
 name   = "arch"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/cargo"
+module = "github.com/easydev-org/easy-registry-cargo"
 name   = "cargo"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/composer"
+module = "github.com/easydev-org/easy-registry-composer"
 name   = "composer"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/conan"
+module = "github.com/easydev-org/easy-registry-conan"
 name   = "conan"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/conda"
+module = "github.com/easydev-org/easy-registry-conda"
 name   = "conda"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/debian"
+module = "github.com/easydev-org/easy-registry-debian"
 name   = "debian"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/generic"
+module = "github.com/easydev-org/easy-registry-generic"
 name   = "generic"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/gitlfs"
+module = "github.com/easydev-org/easy-registry-gitlfs"
 name   = "gitlfs"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/go"
+module = "github.com/easydev-org/easy-registry-go"
 name   = "go"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/helm"
+module = "github.com/easydev-org/easy-registry-helm"
 name   = "helm"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/hex"
+module = "github.com/easydev-org/easy-registry-hex"
 name   = "hex"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/httpcache"
+module = "github.com/easydev-org/easy-registry-httpcache"
 name   = "httpcache"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/huggingface"
+module = "github.com/easydev-org/easy-registry-huggingface"
 name   = "huggingface"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/ivy"
+module = "github.com/easydev-org/easy-registry-ivy"
 name   = "ivy"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/maven"
+module = "github.com/easydev-org/easy-registry-maven"
 name   = "maven"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/netcache"
+module = "github.com/easydev-org/easy-registry-netcache"
 name   = "netcache"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/nix"
+module = "github.com/easydev-org/easy-registry-nix"
 name   = "nix"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/npm"
+module = "github.com/easydev-org/easy-registry-npm"
 name   = "npm"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/nuget"
+module = "github.com/easydev-org/easy-registry-nuget"
 name   = "nuget"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/oci"
+module = "github.com/easydev-org/easy-registry-oci"
 name   = "oci"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/protobuf"
+module = "github.com/easydev-org/easy-registry-protobuf"
 name   = "protobuf"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/pub"
+module = "github.com/easydev-org/easy-registry-pub"
 name   = "pub"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/pypi"
+module = "github.com/easydev-org/easy-registry-pypi"
 name   = "pypi"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/rpm"
+module = "github.com/easydev-org/easy-registry-rpm"
 name   = "rpm"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/rubygems"
+module = "github.com/easydev-org/easy-registry-rubygems"
 name   = "rubygems"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/s3blob"
+module = "github.com/easydev-org/easy-registry-s3blob"
 name   = "s3blob"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/swiftpm"
+module = "github.com/easydev-org/easy-registry-swiftpm"
 name   = "swiftpm"
 
 [[plugin]]
-module = "github.com/easydev-org/easy-registry/system"
+module = "github.com/easydev-org/easy-registry-system"
 name   = "system"
