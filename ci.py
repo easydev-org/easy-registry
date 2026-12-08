@@ -12,14 +12,20 @@ Two kinds of Task:
 
   e2e-<proto> (real client against the plugin's OWN single-protocol registry):
     For every protocol in e2e/ci-matrix.tsv, one Task that
-      1. clones easydev-org/easy-registry-<proto> and builds its cmd/registry,
+      1. clones the plugin repo that serves it and builds its cmd/registry,
       2. installs ONLY that protocol's client toolchain (apt / official installer —
          no easy-setup/nix),
       3. starts the single-protocol registry and drives the REAL client via
          e2e/ci-run.sh.
     GitHub's ubuntu runner already has node/python/go/java/ruby/php/dotnet/rust/helm;
-    the shell adds whatever else a protocol needs (swift now comes from the official
+    the shell adds whatever else a protocol needs (swift comes from the official
     swift.org apt repo, not a nix closure).
+
+  DISTRO protocols (apk/arch/debian/rpm) need their own userland: apk exists only
+    on Alpine, apt must exercise Debian's own archive layout, dnf Fedora's repomd.
+    Those Tasks build the registry statically on the host, then run the suite
+    INSIDE `docker run --network host <image>` so the real package manager runs
+    against the mount. (These need Docker, which ubuntu-latest has.)
 
 Presets:
     all      gates + every e2e-<proto>
@@ -37,36 +43,42 @@ from gharunner.plan import Job, Plan, Task
 _EXCLUDE = ["**/.git/**", "**/node_modules/**", "**/__pycache__/**", "**/*.db",
             "**/*.tar", "**/.gha/**"]
 
-# protocol -> plugin repo that provides it (mirror rows reuse a base plugin).
+# protocol -> plugin repo that provides it.
+#   mirror rows reuse a base plugin; the 10 plain-HTTP package trees share the
+#   one `httpcache` plugin; `swift` is served by the `swiftpm` plugin (which
+#   registers the protocol under the name "swift").
 PLUGIN = {
+    # maven-layout mirrors
     "google": "maven", "gradle": "maven", "clojars": "maven", "spring": "maven",
-    "jitpack": "maven", "jsrnpm": "npm", "gitlfs": "gitlfs",
+    "jitpack": "maven",
+    # npm-compat
+    "jsrnpm": "npm",
+    # plain-HTTP package trees (one plugin registers all of these)
+    "hackage": "httpcache", "cran": "httpcache", "cpan": "httpcache",
+    "luarocks": "httpcache", "juliapkg": "httpcache", "opam": "httpcache",
+    "stackage": "httpcache", "bazel": "httpcache", "jenkins": "httpcache",
+    "aur": "httpcache",
+    # Swift Package Registry
+    "swift": "swiftpm",
 }
-# Protocols whose e2e needs it but we have NO easy-registry plugin repo for (they
-# are served by other mechanisms in the easyblobs monolith, or not implemented as a
-# standalone plugin). Skip their e2e rather than clone a repo that does not exist.
-NO_PLUGIN = {"aur", "bazel", "cpan", "cran", "hackage", "stackage", "juliapkg",
-             "opam", "luarocks", "jenkins", "swift"}
 
-# protocol -> extra shell to install its CLIENT toolchain (apt / official).
-# Most clients are already on the GitHub ubuntu runner; only the gaps are here.
-# Empty = nothing to install (the client is preinstalled or the suite uses curl).
+# Protocol -> extra shell to install its CLIENT (apt / official). Everything not
+# listed is either preinstalled on the ubuntu runner or its suite uses curl.
 INSTALL = {
-    "helm":       "curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
-    "bazel":      "sudo apt-get update -qq && sudo apt-get install -y -qq bazel-bootstrap || true",
+    "helm": "curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
+    "bazel": "sudo apt-get update -qq && sudo apt-get install -y -qq bazel-bootstrap || true",
     # swift from the OFFICIAL swift.org apt repo (not nix/easy-setup).
-    "swift":      ("sudo apt-get update -qq && sudo apt-get install -y -qq binutils git gnupg2 "
-                   "libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev "
-                   "libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config "
-                   "tzdata zlib1g-dev curl && "
-                   "mkdir -p /usr/share/keyrings && "
-                   "curl -fsSL https://swift.org/keys/all-keys.asc | gpg --dearmor -o /usr/share/keyrings/swift-archive-keyring.gpg && "
-                   "echo 'deb [signed-by=/usr/share/keyrings/swift-archive-keyring.gpg] https://download.swift.org/swift-6.4.2-release/ubuntu2404 swift-6.4.2-release main' | sudo tee /etc/apt/sources.list.d/swift.list >/dev/null && "
-                   "sudo apt-get update -qq && sudo apt-get install -y -qq swift-6.4.2-RELEASE || "
-                   "(echo 'swift.org apt unavailable; falling back to official tarball' && "
-                   "curl -fsSL https://download.swift.org/swift-6.4.2-release/ubuntu2404/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04.tar.gz | tar -xz -C /opt && "
-                   "echo 'export PATH=/opt/swift-6.4.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> $GITHUB_ENV)"),
-    "swiftformat": "true", "swiftlint": "true",
+    "swift": ("sudo apt-get update -qq && sudo apt-get install -y -qq binutils git gnupg2 "
+              "libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev "
+              "libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config "
+              "tzdata zlib1g-dev curl && "
+              "mkdir -p /usr/share/keyrings && "
+              "curl -fsSL https://swift.org/keys/all-keys.asc | gpg --dearmor -o /usr/share/keyrings/swift-archive-keyring.gpg && "
+              "echo 'deb [signed-by=/usr/share/keyrings/swift-archive-keyring.gpg] https://download.swift.org/swift-6.4.2-release/ubuntu2404 swift-6.4.2-release main' | sudo tee /etc/apt/sources.list.d/swift.list >/dev/null && "
+              "sudo apt-get update -qq && sudo apt-get install -y -qq swift-6.4.2-RELEASE || "
+              "(echo 'swift.org apt unavailable; falling back to official tarball' && "
+              "curl -fsSL https://download.swift.org/swift-6.4.2-release/ubuntu2404/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04.tar.gz | tar -xz -C /opt && "
+              "echo 'export PATH=/opt/swift-6.4.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> $GITHUB_ENV)"),
 }
 
 
@@ -74,28 +86,57 @@ def _ws() -> Workspace:
     return Workspace.from_dir(".", include=["**/*"], exclude=_EXCLUDE)
 
 
-def _matrix() -> list[tuple[str, str]]:
-    """(protocol, direction) rows from e2e/ci-matrix.tsv (single source of truth)."""
-    import subprocess
-    out = []
-    for flag, direction in (("--app", "pull"), ("--hosted", "hosted")):
-        r = subprocess.run(["python3", "e2e/genmatrix.py", flag], capture_output=True, text=True)
-        if r.returncode != 0:
-            continue
-        import json
-        for row in json.loads(r.stdout).get("include", []):
-            out.append((row["protocol"], direction))
-    # de-dup by protocol (a protocol can be both app + hosted; run once, hosted wins)
-    seen = {}
-    for p, d in out:
-        if p not in seen or d == "hosted":
-            seen[p] = d
-    return sorted(seen.items())
+def _matrix() -> list[tuple[str, str, str]]:
+    """(protocol, runner, direction) rows from e2e/ci-matrix.tsv — the single
+    source of truth. Read directly (genmatrix --app drops the direction column);
+    the wire direction is 'pull' for pull-only and 'hosted'/'build' otherwise."""
+    out: list[tuple[str, str, str]] = []
+    with open("e2e/ci-matrix.tsv", encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            parts = line.split("\t")
+            proto, runner = parts[0].strip(), parts[1].strip()
+            direction = parts[2].strip() if len(parts) > 2 else "pull-only"
+            direction = {"pull-only": "pull", "build-only": "build"}.get(direction, direction)
+            out.append((proto, runner, direction))
+    return sorted(out)
 
 
-def _e2e_task(proto: str, direction: str, ws: Workspace) -> Task:
+def _e2e_task(proto: str, runner: str, direction: str, ws: Workspace) -> Task:
     plug = PLUGIN.get(proto, proto)
     install = INSTALL.get(proto, "")
+    name = "e2e-" + proto
+
+    if runner.startswith("container:"):
+        # DISTRO protocol: build the registry statically on the host, then run the
+        # suite inside the distro image (real apk/pacman/apt/dnf). The container
+        # shares the host network so it reaches the registry on 127.0.0.1.
+        image = runner.split(":", 1)[1].strip()
+        parts = [
+            "set -euo pipefail",
+            f"git clone --depth 1 --quiet https://github.com/easydev-org/easy-registry-{plug}.git /tmp/plugin",
+            "( cd /tmp/plugin && CGO_ENABLED=0 GOOS=linux go build -o /tmp/registry ./cmd/registry )",
+            "chmod +x /tmp/registry",
+            "mkdir -p /tmp/data",
+            # fixtures for the hosted direction (plain source trees, readable anywhere)
+            "git clone --depth 1 --quiet https://github.com/easydev-org/easyblobs-test /tmp/fixtures || true",
+            "docker run --rm --network host "
+            "-v /tmp/registry:/usr/local/bin/registry:ro "
+            "-v \"$PWD\":\"$PWD\" -w \"$PWD\" "
+            "-v /tmp/data:/tmp/data -v /tmp/fixtures:/tmp/fixtures:ro "
+            f"-e E2E_DIRECTION={direction} -e E2E_FIXTURES=/tmp/fixtures "
+            f"-e EASYBLOBS_ORIGIN=http://127.0.0.1:8080 -e EASYBLOBS_DATA=/tmp/data "
+            f"{image} sh -c '"
+            "registry -listen 127.0.0.1:8080 -data /tmp/data -self-base http://127.0.0.1:8080 >/tmp/registry.log 2>&1 & "
+            "for i in $(seq 1 120); do curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 0.5; done; "
+            "sh -x e2e/ci-run.sh " + proto + "'",
+        ]
+        return Task(name=name, os="ubuntu-latest", upload=ws,
+                    jobs=(Job(name=name, kind="shell", timeout=3600,
+                              env={"CGO_ENABLED": "0"}, shell="\n".join(parts) + "\n"),))
+
     parts = [
         "set -euo pipefail",
         # 1) the plugin's own single-protocol registry
@@ -103,7 +144,7 @@ def _e2e_task(proto: str, direction: str, ws: Workspace) -> Task:
         "( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )",
     ]
     # 2) install just this protocol's client (apt / official), if needed
-    if install.strip() and install.strip() != "true":
+    if install.strip():
         parts.append(install)
     # 3) start the single-protocol registry
     parts += [
@@ -118,10 +159,9 @@ def _e2e_task(proto: str, direction: str, ws: Workspace) -> Task:
         parts.append("git clone --depth 1 --quiet https://github.com/easydev-org/easyblobs-test /tmp/fixtures")
         parts.append("export E2E_FIXTURES=/tmp/fixtures")
     parts.append(f"E2E_DIRECTION={direction} sh -x e2e/ci-run.sh {proto}")
-    shell = "\n".join(parts) + "\n"
-    return Task(name="e2e-" + proto, os="ubuntu-latest", upload=ws,
-                jobs=(Job(name="e2e-" + proto, kind="shell", timeout=3600,
-                          env={"CGO_ENABLED": "0"}, shell=shell),))
+    return Task(name=name, os="ubuntu-latest", upload=ws,
+                jobs=(Job(name=name, kind="shell", timeout=3600,
+                          env={"CGO_ENABLED": "0"}, shell="\n".join(parts) + "\n"),))
 
 
 def tasks() -> list[Task]:
@@ -142,10 +182,8 @@ def tasks() -> list[Task]:
     test = sh("test", "go test ./core/...")
     core = sh("core", "go test -race ./core/...", env={"CGO_ENABLED": "1"}, timeout=2400)
     out = [gen, build, vet, test, core]
-    for proto, direction in _matrix():
-        if proto in NO_PLUGIN:
-            continue  # no standalone plugin repo; e2e would clone a nonexistent repo
-        out.append(_e2e_task(proto, direction, ws))
+    for proto, runner, direction in _matrix():
+        out.append(_e2e_task(proto, runner, direction, ws))
     return out
 
 
@@ -158,9 +196,7 @@ def build_plan() -> Plan:
     plan.preset("gates", ["gen", "build", "vet", "test", "core"])
     plan.preset("all", ["gen", "build", "vet", "test", "core"] + e2e)
     plan.preset("quick", ["gen", "build"])
-    for proto, _ in _matrix():
-        if proto in NO_PLUGIN:
-            continue
+    for proto, _, _ in _matrix():
         plan.preset(proto, ["e2e-" + proto])
     return plan
 
