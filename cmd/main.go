@@ -25,7 +25,7 @@ import (
 	_ "github.com/easydev-org/easy-registry/cmd/adapters" // registers all enabled protocols
 	"github.com/easydev-org/easy-registry/core"
 	"github.com/easydev-org/easy-registry/core/store"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 func main() {

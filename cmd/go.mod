@@ -31,7 +31,6 @@ require (
 	github.com/easydev-org/easy-registry/rubygems v0.0.0
 	github.com/easydev-org/easy-registry/swiftpm v0.0.0
 	github.com/easydev-org/easy-registry/system v0.0.0
-	github.com/easydev-org/easy-registry/targets v0.1.2
 )
 
 require (
@@ -108,7 +107,6 @@ replace (
 	github.com/easydev-org/easy-registry/rubygems => ../rubygems
 	github.com/easydev-org/easy-registry/swiftpm => ../swiftpm
 	github.com/easydev-org/easy-registry/system => ../system
-	github.com/easydev-org/easy-registry/targets => ../targets
 )
 
 replace github.com/easydev-org/easy-registry/netcache => ../netcache

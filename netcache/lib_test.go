@@ -11,7 +11,7 @@ import (
 
 	"github.com/easydev-org/easy-registry/core"
 	"github.com/easydev-org/easy-registry/core/store"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 func newState(t *testing.T) (*State, *store.Store) {

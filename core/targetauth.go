@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // resolveAuthHeader turns a target's auth policy into an Authorization header

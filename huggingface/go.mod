@@ -7,7 +7,6 @@ require github.com/easydev-org/easy-registry/core v0.0.0
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/easydev-org/easy-registry/targets v0.1.2 // indirect
 	github.com/glebarez/go-sqlite v1.21.2 // indirect
 	github.com/glebarez/sqlite v1.11.0 // indirect
 	github.com/go-sql-driver/mysql v1.8.1 // indirect
@@ -34,5 +33,3 @@ require (
 )
 
 replace github.com/easydev-org/easy-registry/core => ../core
-
-replace github.com/easydev-org/easy-registry/targets => ../targets

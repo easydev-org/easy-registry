@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 func TestTargetStoreRoundTrip(t *testing.T) {

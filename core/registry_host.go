@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // Registry host handling for the container protocols. A docker/podman client

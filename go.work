@@ -32,5 +32,4 @@ use (
 	./swiftpm
 	./system
 	./s3blob
-	./targets
 )

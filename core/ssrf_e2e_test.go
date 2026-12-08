@@ -10,7 +10,7 @@ import (
 
 	kit "github.com/easydev-org/easy-registry/core"
 	"github.com/easydev-org/easy-registry/core/store"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // TestUpstreamSegmentCannotReachTheCluster is the end-to-end regression for the

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // targetUpstreams builds the same table the server builds: the target registry

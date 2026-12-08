@@ -3,7 +3,7 @@ package easyblobkit
 import (
 	"strings"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // Reserved path segments (the "_<kind>" family). HostedSegment ("_hosted") is

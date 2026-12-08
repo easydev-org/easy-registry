@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // MountBase is the HTTP prefix every non-OCI protocol is mounted under. It is

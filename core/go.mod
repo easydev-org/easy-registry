@@ -3,7 +3,6 @@ module github.com/easydev-org/easy-registry/core
 go 1.26.5
 
 require (
-	github.com/easydev-org/easy-registry/targets v0.1.2
 	github.com/glebarez/sqlite v1.11.0
 	golang.org/x/sync v0.22.0
 	gorm.io/driver/mysql v1.6.0
@@ -33,5 +32,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.58.0 // indirect
 )
-
-replace github.com/easydev-org/easy-registry/targets => ../targets

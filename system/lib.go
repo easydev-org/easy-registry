@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/easydev-org/easy-registry/core"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // State carries the registry + auth for the admin endpoints.

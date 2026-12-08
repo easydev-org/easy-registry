@@ -12,7 +12,7 @@ import (
 
 	"github.com/easydev-org/easy-registry/core"
 	"github.com/easydev-org/easy-registry/core/store"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 func newCacheRegistry(t *testing.T) *easyblobkit.Registry {

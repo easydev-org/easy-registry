@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/easydev-org/easy-registry/core"
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // memTargetStore is an in-memory targets.Store for the handler test.

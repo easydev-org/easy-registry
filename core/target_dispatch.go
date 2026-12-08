@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // TargetDispatcher routes /artifacts/<target-id>/... to the adapter for the

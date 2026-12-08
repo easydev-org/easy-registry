@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/easydev-org/easy-registry/targets"
+	"github.com/easydev-org/easy-registry/core/targets"
 )
 
 // UpstreamSpec selects which upstream a Remote targets. Exactly one selector

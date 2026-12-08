@@ -5,7 +5,6 @@ go 1.26.5
 require github.com/easydev-org/easy-registry/core v0.0.0
 
 require (
-	github.com/easydev-org/easy-registry/targets v0.1.2 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
 )
@@ -37,5 +36,3 @@ require (
 )
 
 replace github.com/easydev-org/easy-registry/core => ../core
-
-replace github.com/easydev-org/easy-registry/targets => ../targets
