@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
-"""easy-registry (assembly) — CI as one Python Plan (gharunner Tasks).
+"""easy-registry (assembly) — CI as ONE Python Plan (gharunner Tasks; no YAML steps).
 
-This repo is the CORE + the ASSEMBLY. The protocols live in their own repos; the
-server here is built by DECLARING them in plugins.toml and pulling their tagged
-modules. So the gate checks:
+Two kinds of Task:
 
-    gen     `go generate` reproduces cmd/adapters/adapters.go byte-for-byte —
-            the generated file is committed, and a stale one means plugins.toml
-            and the build have drifted.
+  gates (this repo):
+    gen     regenerate cmd/adapters/adapters.go from plugins.toml; FAIL if stale
     build   go build ./cmd (pulls the declared plugin modules)
     vet     go vet core + cmd
     test    go test core
-    core    core's tests under -race
+    core    go test -race core
 
-Presets: all (gen+build+vet+test+core), quick (gen+build).
+  e2e-<proto> (real client against the plugin's OWN single-protocol registry):
+    For every protocol in e2e/ci-matrix.tsv, one Task that
+      1. clones easydev-org/easy-registry-<proto> and builds its cmd/registry,
+      2. installs ONLY that protocol's client toolchain (apt / official installer —
+         no easy-setup/nix),
+      3. starts the single-protocol registry and drives the REAL client via
+         e2e/ci-run.sh.
+    GitHub's ubuntu runner already has node/python/go/java/ruby/php/dotnet/rust/helm;
+    the shell adds whatever else a protocol needs (swift now comes from the official
+    swift.org apt repo, not a nix closure).
+
+Presets:
+    all      gates + every e2e-<proto>
+    quick    gen + build
+    gates    gen + build + vet + test + core
+    <proto>  one protocol's e2e task
 """
 from __future__ import annotations
 
@@ -23,11 +35,86 @@ from gharunner import AsyncOrchestrator, Workspace
 from gharunner.plan import Job, Plan, Task
 
 _EXCLUDE = ["**/.git/**", "**/node_modules/**", "**/__pycache__/**", "**/*.db",
-            "**/*.tar", "**/dist/**", "**/.gha/**"]
+            "**/*.tar", "**/.gha/**"]
+
+# protocol -> plugin repo that provides it (mirror rows reuse a base plugin).
+PLUGIN = {
+    "google": "maven", "gradle": "maven", "clojars": "maven", "spring": "maven",
+    "jitpack": "maven", "jsrnpm": "npm", "gitlfs": "gitlfs",
+}
+
+# protocol -> extra shell to install its CLIENT toolchain (apt / official).
+# Most clients are already on the GitHub ubuntu runner; only the gaps are here.
+# Empty = nothing to install (the client is preinstalled or the suite uses curl).
+INSTALL = {
+    "helm":       "curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
+    "bazel":      "sudo apt-get update -qq && sudo apt-get install -y -qq bazel-bootstrap || true",
+    # swift from the OFFICIAL swift.org apt repo (not nix/easy-setup).
+    "swift":      ("sudo apt-get update -qq && sudo apt-get install -y -qq binutils git gnupg2 "
+                   "libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev "
+                   "libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config "
+                   "tzdata zlib1g-dev curl && "
+                   "mkdir -p /usr/share/keyrings && "
+                   "curl -fsSL https://swift.org/keys/all-keys.asc | gpg --dearmor -o /usr/share/keyrings/swift-archive-keyring.gpg && "
+                   "echo 'deb [signed-by=/usr/share/keyrings/swift-archive-keyring.gpg] https://download.swift.org/swift-6.4.2-release/ubuntu2404 swift-6.4.2-release main' | sudo tee /etc/apt/sources.list.d/swift.list >/dev/null && "
+                   "sudo apt-get update -qq && sudo apt-get install -y -qq swift-6.4.2-RELEASE || "
+                   "(echo 'swift.org apt unavailable; falling back to official tarball' && "
+                   "curl -fsSL https://download.swift.org/swift-6.4.2-release/ubuntu2404/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE-ubuntu24.04.tar.gz | tar -xz -C /opt && "
+                   "echo 'export PATH=/opt/swift-6.4.2-RELEASE-ubuntu24.04/usr/bin:$PATH' >> $GITHUB_ENV)"),
+    "swiftformat": "true", "swiftlint": "true",
+}
 
 
 def _ws() -> Workspace:
     return Workspace.from_dir(".", include=["**/*"], exclude=_EXCLUDE)
+
+
+def _matrix() -> list[tuple[str, str]]:
+    """(protocol, direction) rows from e2e/ci-matrix.tsv (single source of truth)."""
+    import subprocess
+    out = []
+    for flag, direction in (("--app", "pull"), ("--hosted", "hosted")):
+        r = subprocess.run(["python3", "e2e/genmatrix.py", flag], capture_output=True, text=True)
+        if r.returncode != 0:
+            continue
+        import json
+        for row in json.loads(r.stdout).get("include", []):
+            out.append((row["protocol"], direction))
+    # de-dup by protocol (a protocol can be both app + hosted; run once, hosted wins)
+    seen = {}
+    for p, d in out:
+        if p not in seen or d == "hosted":
+            seen[p] = d
+    return sorted(seen.items())
+
+
+def _e2e_task(proto: str, direction: str, ws: Workspace) -> Task:
+    plug = PLUGIN.get(proto, proto)
+    install = INSTALL.get(proto, "")
+    # The suite needs the fixture repo for hosted; ci-run.sh reads E2E_FIXTURES.
+    fixture = ("git clone --depth 1 --quiet https://github.com/easydev-org/easyblobs-test /tmp/fixtures; "
+               "export E2E_FIXTURES=/tmp/fixtures; ") if direction == "hosted" else ""
+    shell = (
+        "set -euo pipefail\n"
+        # 1) the plugin's own single-protocol registry
+        f"git clone --depth 1 --quiet https://github.com/easydev-org/easy-registry-{plug}.git /tmp/plugin\n"
+        "( cd /tmp/plugin && CGO_ENABLED=0 go build -o /tmp/registry ./cmd/registry )\n"
+        # 2) install just this protocol's client
+        f"{install}\n" if install else ""
+    ) + (
+        # 3) start the single-protocol registry
+        "mkdir -p /tmp/data\n"
+        "EASY_REGISTRY_DEBUG=1 /tmp/registry -listen 0.0.0.0:8080 -data /tmp/data "
+        "-self-base http://127.0.0.1:8080 >/tmp/registry.log 2>&1 &\n"
+        "for i in $(seq 1 120); do curl -fsS --noproxy '*' http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 0.5; done\n"
+        "export EASYBLOBS_ORIGIN=http://127.0.0.1:8080 EASYBLOBS_DATA=/tmp/data\n"
+        # 4) the real client
+        f"{fixture}"
+        f"E2E_DIRECTION={direction} sh -x e2e/ci-run.sh {proto}\n"
+    )
+    return Task(name="e2e-" + proto, os="ubuntu-latest", upload=ws,
+                jobs=(Job(name="e2e-" + proto, kind="shell", timeout=3600,
+                          env={"CGO_ENABLED": "0"}, shell=shell),))
 
 
 def tasks() -> list[Task]:
@@ -39,27 +126,31 @@ def tasks() -> list[Task]:
                               env=env or {"CGO_ENABLED": "0"}, timeout=timeout,
                               shell="set -euo pipefail\n" + cmd),))
 
-    # gen: regenerate adapters.go from plugins.toml and FAIL if it differs from what
-    # is committed (the generated file must stay in sync with the manifest).
     gen = sh("gen",
-             "cd cmd && go run ./genplugins ../\n"
-             "cd ..\n"
+             "cd cmd && go run ./genplugins ../\ncd ..\n"
              "git diff --exit-code -- cmd/adapters/adapters.go "
-             "|| (echo '::error::cmd/adapters/adapters.go is stale — run go generate ./... and commit'; exit 1)\n",
-             env={"CGO_ENABLED": "0"})
+             "|| (echo '::error::adapters.go stale — run go generate ./... and commit'; exit 1)")
     build = sh("build", "cd cmd && go build -o /tmp/registry .")
     vet = sh("vet", "go vet ./core/... && cd cmd && go vet ./...")
     test = sh("test", "go test ./core/...")
     core = sh("core", "go test -race ./core/...", env={"CGO_ENABLED": "1"}, timeout=2400)
-    return [gen, build, vet, test, core]
+    out = [gen, build, vet, test, core]
+    for proto, direction in _matrix():
+        out.append(_e2e_task(proto, direction, ws))
+    return out
 
 
 def build_plan() -> Plan:
     plan = Plan()
-    for t in tasks():
+    ts = tasks()
+    for t in ts:
         plan.add(t)
-    plan.preset("all", ["gen", "build", "vet", "test", "core"])
+    e2e = [t.name for t in ts if t.name.startswith("e2e-")]
+    plan.preset("gates", ["gen", "build", "vet", "test", "core"])
+    plan.preset("all", ["gen", "build", "vet", "test", "core"] + e2e)
     plan.preset("quick", ["gen", "build"])
+    for proto, _ in _matrix():
+        plan.preset(proto, ["e2e-" + proto])
     return plan
 
 
@@ -69,7 +160,7 @@ async def main() -> int:
     ok = True
     for name, tr in results.items():
         state = "SKIPPED" if tr.skipped else ("ok" if tr.ok else "FAILED")
-        print("  %-8s %s %s" % (name, state, tr.error[:80]))
+        print("  %-16s %s %s" % (name, state, tr.error[:70]))
         ok = ok and tr.ok
         if not tr.ok and not tr.skipped:
             for jn, jr in tr.jobs.items():
