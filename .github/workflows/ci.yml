@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "all | quick | <task> (gen, build, vet, test, core)"
+        description: "all | gates | quick | <proto> (e.g. npm) | <task>"
         required: false
         default: all
       relay:
@@ -21,6 +21,7 @@ on:
 permissions:
   actions: write
   contents: read
+  packages: write
 
 jobs:
   ci:
