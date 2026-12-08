@@ -64,9 +64,43 @@ PLUGIN = {
 
 # Protocol -> extra shell to install its CLIENT (apt / official). Everything not
 # listed is either preinstalled on the ubuntu runner or its suite uses curl.
+# Mirrors the `tools` column in e2e/ci-matrix.tsv; no easy-setup, no nix closure.
 INSTALL = {
     "helm": "curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
     "bazel": "sudo apt-get update -qq && sudo apt-get install -y -qq bazel-bootstrap || true",
+    # plain-HTTP package-tree clients (the httpcache plugin's protocols)
+    "cran": ("sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive "
+             "apt-get install -y -qq r-base-core"),
+    "cpan": ("sudo apt-get update -qq && sudo apt-get install -y -qq perl libdbi-perl "
+             "cpanminus"),
+    "hackage": ("sudo apt-get update -qq && sudo apt-get install -y -qq ghc cabal-install"),
+    "stackage": ("sudo apt-get update -qq && sudo apt-get install -y -qq ghc cabal-install"),
+    "opam": ("sudo apt-get update -qq && sudo apt-get install -y -qq opam bubblewrap"),
+    "luarocks": ("sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4 luarocks wget"),
+    "juliapkg": ("curl -fsSL https://install.julialang.org | sh -s -- -y --default-channel release && "
+                 "echo \"$HOME/.juliaup/bin\" >> $GITHUB_PATH"),
+    "jenkins": "sudo apt-get update -qq && sudo apt-get install -y -qq default-jre-headless",
+    # standalone-tool clients
+    "conda": ("curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest | "
+              "sudo tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba"),
+    "protobuf": ("sudo bash -c 'BIN=/usr/local/bin; TMP=$(mktemp -d); "
+                 "curl -fsSL https://github.com/bufbuild/buf/releases/latest/download/buf-Linux-x86_64 -o $BIN/buf; "
+                 "chmod +x $BIN/buf'"),
+    "oci": ("curl -fsSL https://github.com/lework/skopeo-binary/releases/latest/download/"
+            "skopeo-linux-amd64 -o /tmp/skopeo && sudo install -m755 /tmp/skopeo /usr/local/bin/skopeo"),
+    "nix": ("sh <(curl -fsSL https://install.determinate.systems/nix) install --no-daemon "
+            "--no-confirm 2>/dev/null || (curl -fsSL https://nixos.org/nix/install | sh -s -- --no-daemon) && "
+            "echo \"/nix/var/nix/profiles/default/bin\" >> $GITHUB_PATH"),
+    "jsrnpm": ("curl -fsSL https://deno.land/install.sh | sh && echo \"$HOME/.deno/bin\" >> $GITHUB_PATH"),
+    "ivy": "sudo apt-get update -qq && sudo apt-get install -y -qq default-jre-headless && echo 'sbt via coursier' && curl -fsSL https://raw.githubusercontent.com/coursier/launchers/main/cs -o /tmp/cs && chmod +x /tmp/cs && sudo mv /tmp/cs /usr/local/bin/cs",
+    "composer": ("sudo apt-get update -qq && sudo apt-get install -y -qq php-cli php-zip unzip && "
+                 "curl -fsSL https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer"),
+    "hex": ("sudo apt-get update -qq && sudo apt-get install -y -qq elixir erlang"),
+    "pub": ("sudo apt-get update -qq && sudo apt-get install -y -qq apt-transport-https && "
+            "curl -fsSL https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/dart.gpg && "
+            "echo 'deb [signed-by=/usr/share/keyrings/dart.gpg] https://storage.googleapis.com/download.dartlang.org/linux/debian stable main' | sudo tee /etc/apt/sources.list.d/dart.list && "
+            "sudo apt-get update -qq && sudo apt-get install -y -qq dart"),
+    "conan": "python3 -m pip install --quiet conan",
     # swift from the OFFICIAL swift.org apt repo (not nix/easy-setup).
     "swift": ("sudo apt-get update -qq && sudo apt-get install -y -qq binutils git gnupg2 "
               "libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev "
@@ -114,6 +148,18 @@ def _e2e_task(proto: str, runner: str, direction: str, ws: Workspace) -> Task:
         # suite inside the distro image (real apk/pacman/apt/dnf). The container
         # shares the host network so it reaches the registry on 127.0.0.1.
         image = runner.split(":", 1)[1].strip()
+        # Each distro's own package manager bootstraps the tools the suite needs
+        # (curl for the readiness sentinel + index probing, bash for ci-run.sh,
+        # fakeroot for the arch/debian build steps).
+        if image.startswith("alpine"):
+            bootstrap = "apk add --no-cache curl bash tar >/dev/null"
+        elif image.startswith("archlinux"):
+            bootstrap = ("pacman -Sy --noconfirm --needed curl bash tar fakeroot >/dev/null")
+        elif image.startswith("fedora"):
+            bootstrap = "dnf install -y -q curl bash tar >/dev/null"
+        else:  # debian/ubuntu
+            bootstrap = ("apt-get update -qq && DEBIAN_FRONTEND=noninteractive "
+                         "apt-get install -y -qq curl bash tar >/dev/null")
         parts = [
             "set -euo pipefail",
             f"git clone --depth 1 --quiet https://github.com/easydev-org/easy-registry-{plug}.git /tmp/plugin",
@@ -128,7 +174,7 @@ def _e2e_task(proto: str, runner: str, direction: str, ws: Workspace) -> Task:
             "-v /tmp/data:/tmp/data -v /tmp/fixtures:/tmp/fixtures:ro "
             f"-e E2E_DIRECTION={direction} -e E2E_FIXTURES=/tmp/fixtures "
             f"-e EASYBLOBS_ORIGIN=http://127.0.0.1:8080 -e EASYBLOBS_DATA=/tmp/data "
-            f"{image} sh -c '"
+            f"{image} sh -c '{bootstrap}; "
             "registry -listen 127.0.0.1:8080 -data /tmp/data -self-base http://127.0.0.1:8080 >/tmp/registry.log 2>&1 & "
             "for i in $(seq 1 120); do curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 0.5; done; "
             "sh -x e2e/ci-run.sh " + proto + "'",
