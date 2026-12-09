@@ -1,6 +1,6 @@
 name: ci
 
-# THE only workflow. `ci.py` holds the Plan (gen + build + vet + test + core);
+# THE only workflow. `ci.ts` holds the Plan (TypeScript, easy-action-engine) (gen + build + vet + test + core);
 # this hands the folder to gha-runner's orchestrate.yml. `gen` fails if the
 # committed cmd/adapters/adapters.go is stale vs plugins.toml.
 
@@ -28,7 +28,7 @@ jobs:
     uses: easydev-org/gha-runner/.github/workflows/orchestrate.yml@main
     with:
       path: .
-      entry: ci.py
+      entry: ci.ts
       targets: ${{ github.event.inputs.targets || 'all' }}
       relay: ${{ github.event.inputs.relay || '' }}
     secrets: inherit
