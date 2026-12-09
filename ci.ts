@@ -192,4 +192,10 @@ p.preset("quick", ["gen", "build"]);
 for (const { proto } of rows) p.preset(proto, protoGuests[proto] ?? []);
 
 export default p;
+
+// Cap concurrent child runners so a large plan (79 guests) drains in WAVES instead of stampeding the
+// GitHub runner quota. Without this, all independent guests are spawned at once and they queue past
+// the ready timeout (easy-action-engine issue #18). 4 keeps us comfortably under the quota; override
+// with EAE_MAX_RUNNERS if the account has more.
+process.env.EAE_MAX_RUNNERS = process.env.EAE_MAX_RUNNERS || "4";
 await runIfOrchestrated(p);
